@@ -355,6 +355,10 @@
   function intentionLocale(t) {
     const n = norm(t);
     if (/^(stop|silence|tais[- ]toi|arrete|chut|ca suffit)\b/.test(n)) return "stop";
+    if (/(to[- ]?do|liste (de |des )?(taches|choses a faire)|ma liste|la liste)/.test(n)) {
+      if (/(ajoute|inscri|note|mets|met |rajoute|enregistre)/.test(n)) return "todo-ajout";
+      if (/(lis|quoi|qu.est|montre|dis|donne|ai[- ]je|j.ai)/.test(n)) return "todo-lire";
+    }
     if (/(ajoute|inscri|note|mets|met |cale|programme|planifie|enregistre|cree|prevois|bloque|reserve)/.test(n) && /(agenda|calendrier|rendez[- ]vous|\brdv\b|reunion|rappel|evenement|creneau|planning)/.test(n)) return "ajout-agenda";
     if (/^(retiens|souviens[- ]toi|n.oublie pas|memorise|note)\b/.test(n)) return "retenir";
     if (/(qu.est[- ]ce que tu sais (sur|de) moi|que sais[- ]tu (sur|de) moi|tu te souviens de quoi|ta memoire)/.test(n)) return "memoire";
@@ -382,6 +386,17 @@
       ajouterMessage("jarvis", rep); await parler(rep); return;
     }
     if (intention === "ajout-agenda") { await ajouterAuAgenda(texte); return; }
+    if (intention === "todo-ajout") {
+      const t = texte.replace(/^\s*(peux[- ]tu\s+|tu peux\s+)?(ajoute|rajoute|inscris|inscrire|note|mets|met|enregistre)(r)?\s*/i, "")
+        .replace(/\s*(à|a|dans|sur)\s+(ma|la)\s+(to[- ]?do( list)?|liste( de tâches| des tâches| de taches| des choses à faire)?)\s*[.!]?\s*$/i, "").trim();
+      const ok = ajouterTache(t);
+      const rep = ok ? `C'est ajouté à votre liste : ${t}.` : "Je n'ai pas compris la tâche à ajouter.";
+      ajouterMessage("jarvis", rep); await parler(rep); return;
+    }
+    if (intention === "todo-lire") {
+      const rep = taches.length ? `Vous avez ${taches.length} ${taches.length > 1 ? "tâches" : "tâche"} : ` + taches.map((x) => x.t).join(". ") + "." : "Votre liste est vide.";
+      ajouterMessage("jarvis", rep); await parler(rep); return;
+    }
     if (intention === "memoire") {
       const rep = memoire.length ? "Voici ce que j'ai retenu. " + memoire.join(". ") + "." : "Je n'ai encore rien retenu de particulier.";
       ajouterMessage("jarvis", rep); await parler(rep); return;
@@ -1282,7 +1297,7 @@
     $("#testerCle").disabled = false;
   });
   /* Sauvegarde dans un fichier : survit à l'effacement des données du navigateur. */
-  const A_SAUVER = ["fournisseur", "cle", "modele", "codeBriefing", "surnom", "vitesse", "hauteur", "voix", "continu", "memoire", "actuGardees", "agendaAjouts"];
+  const A_SAUVER = ["fournisseur", "cle", "modele", "codeBriefing", "surnom", "vitesse", "hauteur", "voix", "continu", "memoire", "actuGardees", "agendaAjouts", "todo"];
   $("#sauverFichier").addEventListener("click", () => {
     enregistrer();
     const o = { jarvis: 1, date: new Date().toISOString() };
@@ -1483,6 +1498,55 @@
     if (!confirm("Effacer tout ce que Jarvis a retenu ?")) return;
     memoire = []; store.set("memoire", []); afficherMemoire();
   });
+
+  /* ---------- To-Do List : sur cet appareil, écrite ou dictée ---------- */
+  let taches = store.get("todo", []);
+  function ajouterTache(t) {
+    t = String(t || "").replace(/\s+/g, " ").trim();
+    if (t.length < 2) return false;
+    t = t.charAt(0).toUpperCase() + t.slice(1);
+    taches.push({ t: t.slice(0, 200), d: Date.now() });
+    store.set("todo", taches); afficherTaches(); return true;
+  }
+  function afficherTaches() {
+    const ul = $("#todoListe"); ul.innerHTML = "";
+    if (!taches.length) { const l = document.createElement("li"); l.className = "vide"; l.textContent = "Rien à faire pour l'instant."; ul.appendChild(l); return; }
+    taches.forEach((x, i) => {
+      const l = document.createElement("li");
+      const s = document.createElement("span"); s.className = "todo-texte"; s.textContent = x.t;
+      const b = document.createElement("button"); b.type = "button"; b.className = "todo-suppr"; b.textContent = "✕";
+      b.setAttribute("aria-label", "Supprimer : " + x.t); b.title = "Fait : supprimer";
+      b.addEventListener("click", () => {
+        taches.splice(i, 1); store.set("todo", taches); afficherTaches();
+        const suivant = $("#todoListe .todo-suppr"); (suivant || $("#todoChamp")).focus();
+      });
+      l.append(s, b); ul.appendChild(l);
+    });
+  }
+  $("#todoSaisie").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (ajouterTache($("#todoChamp").value)) $("#todoChamp").value = "";
+    $("#todoChamp").focus();
+  });
+  (function dicteeTache() {
+    const btn = $("#todoMicro"), out = $("#todoRetour");
+    let r = null, dit = "";
+    btn.addEventListener("click", () => {
+      if (r) { r.stop(); return; }
+      if (!Reco) { out.className = "retour ko"; out.textContent = "Ce navigateur ne sait pas écouter. Écrivez la tâche."; return; }
+      taire();
+      r = new Reco(); r.lang = "fr-FR"; r.interimResults = true; r.continuous = false; dit = "";
+      r.onstart = () => { btn.classList.add("ecoute"); out.className = "retour"; out.textContent = "Je vous écoute…"; };
+      r.onresult = (e) => { dit = [...e.results].map((x) => x[0].transcript).join("").trim(); $("#todoChamp").value = dit; };
+      r.onerror = (e) => { out.className = "retour ko"; out.textContent = e.error === "no-speech" ? "Je n'ai rien entendu." : e.error === "not-allowed" ? "Le micro est bloqué pour cette page." : "Dictée impossible."; };
+      r.onend = () => {
+        btn.classList.remove("ecoute"); r = null;
+        if (dit && ajouterTache(dit)) { $("#todoChamp").value = ""; out.className = "retour ok"; out.textContent = "Ajouté."; setTimeout(() => (out.textContent = ""), 3000); }
+      };
+      try { r.start(); } catch { r = null; }
+    });
+  })();
+  afficherTaches();
 
   /* ---------- Panneaux repliables (touchez le titre), effet hologramme ---------- */
   (function panneauxRepliables() {

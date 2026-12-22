@@ -436,3 +436,15 @@ fieldset > .btn { align-self: flex-start; }
 .case-option { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
 .case-option input { width: 20px; height: 20px; accent-color: var(--cyan); }
 .alerte-texte { color: var(--rouge); }
+
+/* To-Do List */
+.todo-saisie { margin-bottom: 6px; }
+.todo-micro.ecoute { border-color: var(--rouge); box-shadow: 0 0 12px rgb(255 74 61 / .7); }
+.todo-micro.ecoute svg { stroke: #ffb3ab; }
+.todo-liste { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; }
+.todo-liste li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--trame); }
+.todo-liste li:first-child { border-top: 0; }
+.todo-liste .vide { color: #4d8a8c; padding: 9px 0; }
+.todo-texte { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.todo-suppr { flex: none; width: 40px; height: 40px; display: grid; place-items: center; background: transparent; border: 1px solid rgb(255 74 61 / .45); color: var(--rouge); font-size: 1.15rem; line-height: 1; cursor: pointer; transition: background var(--rapide), box-shadow var(--rapide); }
+.todo-suppr:hover, .todo-suppr:focus-visible { background: rgb(255 74 61 / .15); box-shadow: 0 0 10px rgb(255 74 61 / .6); outline: none; }

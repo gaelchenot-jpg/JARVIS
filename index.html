@@ -189,6 +189,22 @@
       </div>
     </section>
 
+    <section class="panneau todo" aria-label="To-Do List">
+      <h2>To-Do List</h2>
+      <form class="saisie todo-saisie" id="todoSaisie" autocomplete="off">
+        <button type="button" class="joindre todo-micro" id="todoMicro" aria-label="Dicter une tâche">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        </button>
+        <label class="sr" for="todoChamp">Nouvelle tâche</label>
+        <input id="todoChamp" type="text" placeholder="Une tâche à faire…" enterkeyhint="done" maxlength="200">
+        <button type="submit" class="envoyer" aria-label="Ajouter la tâche">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </form>
+      <span class="retour" id="todoRetour" role="status"></span>
+      <ul class="todo-liste" id="todoListe"></ul>
+    </section>
+
     <section class="panneau actu-ia" aria-label="Actu IA">
       <h2>Actu IA</h2>
       <div id="actuContenu"><p class="vide-texte">La première édition arrive avec le briefing de 8 h 30.</p></div>
@@ -302,6 +318,6 @@
   </form>
 </dialog>
 
-<script src="js/app.js?v=39" defer></script>
+<script src="js/app.js?v=40" defer></script>
 </body>
 </html>
